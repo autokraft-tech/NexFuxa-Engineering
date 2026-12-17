@@ -121,6 +121,9 @@ test("V2 generated objects resolve offline through the actual Runtime index", as
   for (const instance of manifest.instances) {
     const resolved = resolveObject(devices, { prefix: instance.prefix });
     assert.equal(resolved.error, undefined);
+    const broken = structuredClone(devices);
+    broken[1].tags[instance.members["Sts.Extended"].tagId].address = "Wrong.Sts.Extended";
+    assert.match(resolveObject(broken, { prefix: instance.prefix }).error, /address/i);
     assert.equal(resolved.instance.instanceId, instance.instanceId);
     assert.equal(Object.keys(resolved.tags).length, 6);
     assert.equal(resolved.tags._pb_extended, instance.members["Sts.Extended"].tagId);

@@ -21,6 +21,8 @@ test("Valve project, import, preview, confirm, download and restore", async ({ p
   await expect(page.getByText("2/6")).toBeVisible();
   await expect(page.getByText("6/6")).toBeVisible();
   await expect(page.getByText("实例 2 · Valid 1 · Warning 1 · Error 0")).toBeVisible();
+  if (process.env.BINDING_SCREENSHOT)
+    await page.screenshot({ path: process.env.BINDING_SCREENSHOT, fullPage: true });
   await click("确认导出");
   await expect(page.getByText("确认导出")).toHaveCount(0);
   await go("Export History");
@@ -82,6 +84,8 @@ test("publish a shared version and configure a two-dimensional range", async ({ 
   await page.locator("nav a").filter({ hasText: "Tag Generator" }).click();
   await page.getByText("生成预览").click();
   await expect(page.getByText("40 Tags · 保留 0")).toBeVisible();
+  await expect(page.getByText("实例 2 · Valid 0 · Warning 0 · Error 2")).toBeVisible();
+  await expect(page.getByRole("button", { name: "确认导出" })).toBeDisabled();
   await expect(page.getByText("P_1_1_cmd_extend", { exact: true })).toBeVisible();
 });
 test("migrate legacy browser data, copy as template and isolate bulk deletion", async ({ page }) => {

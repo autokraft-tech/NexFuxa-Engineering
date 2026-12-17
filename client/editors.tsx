@@ -3,6 +3,7 @@ import { useState } from "react";
 import { members, key } from "../packages/engineering-core/index.ts";
 import type { Instance, Model, Project } from "../packages/contracts/index.ts";
 import { model, instance } from "../packages/contracts/index.ts";
+import { componentsFor } from "../packages/fuxa-adapter/objects.ts";
 import { Advanced, Choice } from "./shared.tsx";
 const primitives = ["BOOL", "INT", "UINT", "DINT", "UDINT", "REAL", "LREAL", "STRING"];
 function Attributes({
@@ -232,6 +233,7 @@ export function InstanceEditor({
   const [i, set] = useState(initial);
   const patch = (v: Partial<Instance>) => set({ ...i, ...v });
   const m = models.find((v) => key(v) === i.model);
+  const components = m && componentsFor(m);
   const a = i.array;
   const dims =
     a.mode === "range"
@@ -268,6 +270,17 @@ export function InstanceEditor({
             })
           }
         />
+        {components && (
+          <details>
+            <summary>
+              {components.defaultSymbol} · {components.defaultFaceplate}
+            </summary>
+            <p>
+              V{components.schemaVersion} · Symbol 必需成员 {components.symbolMembers.join(", ")}
+            </p>
+            <p>Faceplate 必需成员 {components.faceplateMembers.join(", ")}</p>
+          </details>
+        )}
         <label>
           Prefix
           <Input value={i.tagPrefix} onChange={(e) => patch({ tagPrefix: e.target.value })} />

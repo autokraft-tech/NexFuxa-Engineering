@@ -72,6 +72,16 @@ export function members(m: Model) {
   }
   properties(m.defaults);
   walk(m.rootType, "");
+  const component = m.components;
+  if (component) {
+    check(component.symbols.includes(component.defaultSymbol), "默认 Symbol 不在支持列表");
+    for (const path of [
+      ...component.symbolMembers,
+      ...component.faceplateMembers,
+      ...Object.keys(component.access),
+    ])
+      check(result.has(path) && Object.hasOwn(component.access, path), `组件成员或访问模式缺失 ${path}`);
+  }
   for (const [name, paths] of Object.entries(m.profiles ?? {}))
     check(
       name !== "Full" &&
@@ -107,7 +117,7 @@ function points(a: Instance["array"]) {
 export function preview(
   { models, instances }: { models: Model[]; instances: Instance[] },
   source: Device[],
-  nextId: (deviceId:string,address:string,type:string) => string = () => `t_${crypto.randomUUID()}`,
+  nextId: (deviceId: string, address: string, type: string) => string = () => `t_${crypto.randomUUID()}`,
 ) {
   const devices = structuredClone(source),
     rows = [],
@@ -214,7 +224,7 @@ export function preview(
           );
         const base = model?.memberDefaults?.[p],
           override = c.memberOverrides?.[p];
-        const id = old?.id ?? nextId(device.id,address,type);
+        const id = old?.id ?? nextId(device.id, address, type);
         if (!old) {
           check(/^t_[\w-]+$/.test(id) && !ids.has(id), "生成 ID 冲突");
           ids.add(id);
