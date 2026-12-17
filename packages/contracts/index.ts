@@ -1,0 +1,15 @@
+import {z} from 'zod'
+const str=z.string().min(1).max(256)
+const dict=<T extends z.ZodType>(v:T)=>z.record(str,v)
+const props=z.strictObject({description:z.string().nullable(),format:z.number(),unsPath:z.string(),scale:z.unknown(),scaleReadFunction:z.string(),scaleWriteFunction:z.string(),daq:z.strictObject({enabled:z.boolean(),changed:z.boolean(),interval:z.number(),restored:z.literal(false)}).partial()}).partial()
+export const model=z.looseObject({name:str,version:str,rootType:str,types:dict(dict(str)),profiles:dict(z.array(str)).optional(),memberDefaults:dict(props).optional(),defaults:props.optional(),namingTemplate:z.string().optional()})
+export const instance=z.looseObject({deviceId:str,tagPrefix:str,adsSymbol:str,valueKind:z.enum(['primitive','structure']).optional(),model:str.optional(),plcType:str.optional(),profile:z.string().optional(),namingTemplate:z.string().optional(),memberOverrides:dict(props).optional(),memberPaths:z.array(str).optional(),array:z.discriminatedUnion('mode',[z.object({mode:z.literal('scalar')}),z.object({mode:z.literal('element'),indices:z.array(z.int())}),z.object({mode:z.literal('range'),dimensions:z.array(z.object({start:z.int(),end:z.int(),step:z.int().optional()}))})])})
+export const device=z.looseObject({id:str,name:str,type:str,enabled:z.boolean(),property:z.looseObject({address:z.string().nullable().optional(),router:z.string().nullable().optional(),port:z.union([z.number(),z.string()]).nullable().optional()}),tags:dict(z.looseObject({name:str,id:str,address:z.string().optional(),type:str,daq:z.looseObject({restored:z.boolean().optional()}).nullable().optional()}))})
+export const profile=z.object({version:z.literal(1),bindings:dict(str)})
+export const project=z.object({name:str,instances:z.array(instance).max(20000).default([]),devices:z.array(device).default([]),binding:profile.optional()})
+export type Project=z.infer<typeof project>
+export type Model=z.infer<typeof model>
+export type Instance=z.infer<typeof instance>
+export type Device=z.infer<typeof device>
+export type Tag=Device['tags'][string]
+export type Profile=z.infer<typeof profile>
