@@ -1,9 +1,62 @@
-# NexFuxa Engineering
+# NexFuxa Engineering 1.0
 
-在 Node 22.13+ 下运行 npm start，打开 http://127.0.0.1:4190 。npm test 执行离线测试。无 FUXA 或 PLC 连接。模型和实例直接编辑 JSON，保存到当前浏览器，另存工程可移机。设备仅在本次页面内存使用。
+独立离线工程工作站。使用本地 SQLite 管理工程、共享 PLC 模型、设备快照和实例，预览并导出 FUXA Device JSON。工具不连接 PLC，不修改运行中的 FUXA。
 
-加载原生设备数组，选 ADS 设备和模型版本，添加实例或追加 valves.csv。模型 types 引用嵌套类型，profiles 指定叶路径，memberDefaults 和 memberOverrides 按路径设置属性。版本引用采用 Valve@1.0.0。模型快照及脱敏样本来自 NexFuxa ad2d9862 的 tools/plc-device-model。
+## Docker 工作站
 
-数组示例为 `{"mode":"scalar"}`、`{"mode":"element","indices":[1,2]}` 或 `{"mode":"range","dimensions":[{"start":1,"end":3,"step":1}]}`，二维范围增加第二项。namingTemplate 支持 {prefix}、{index}、{member}。基本类型使用 valueKind 为 primitive、plcType 为 BOOL 等，覆盖路径为 $value。
+在仓库根目录运行以下命令。
 
-在关闭的旧工程数据库副本上运行 `node migrate.js old.db project.json`，打开导出的工程。保留旧实例和配置，重复目标须手工核对。设备另用原生导出。预览按设备和地址复用旧 Tag，保留名称和属性，拒绝 Restore。仅对已复核的同一设备快照导出副本，先在断网测试环境确认导入结果。
+```sh
+docker compose build
+docker compose up -d
+docker compose ps
+docker compose logs --tail 20
+```
+
+打开 http://localhost:4190 和 http://localhost:4190/health 。默认只绑定 127.0.0.1。无登录，仅适用于可信的单用户本机，禁止改为公网或局域网监听。端口被占用时复制 .env.example 为 .env 并修改 PORT。不要同时启动占用同一端口的开发服务。
+
+数据保存在 engineering-data 命名卷。更新时先备份，再执行相同 build 和 up 命令。停止使用 docker compose stop。不要删除数据卷。工程 JSON 从 Projects 的备份按钮下载，重新导入会创建独立副本。共享模型库另在 Model Library 备份与合并。
+
+完整数据库冷备份使用以下命令，目标目录使用尚不存在的新目录。恢复时使用独立的 Compose 项目名、新卷和已验证的原版本镜像，确认副本可用后再切换。
+
+```sh
+docker compose stop
+docker compose cp engineering:/app/data ./engineering-backup
+docker compose start
+docker compose -p engineering-restore build
+docker compose -p engineering-restore run --rm --no-deps -v "./engineering-backup:/backup:ro" engineering sh -c 'test ! -f data/engineering.db && cp /backup/* data/'
+docker compose stop
+docker compose -p engineering-restore up -d --wait
+```
+
+## 开发与测试
+
+使用 Node 24 LTS 和 npm 11。npm ci 安装锁定依赖。在两个终端分别运行 npm run dev 和 npm run client，通过 Vite 输出的 127.0.0.1 地址访问。npm run build 编译服务端和前端，npm start 在本机运行编译结果。开发数据库位于 data/engineering.db。路由与校验见 [架构及交换契约](docs/architecture.md)。
+
+```sh
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright install chromium
+npm run e2e
+npm run runtime
+```
+
+E2E 使用已经启动的 Docker 服务，可用 BASE_URL 指定独立测试工作站，会创建带时间戳的工程与模型。Runtime 测试默认读取相邻 ../FUXA，可用 FUXA_ROOT 指定只读检出。GitHub Actions 在独立仓库执行本仓测试，跨仓库回归需在有该检出的机器上单独运行。GHCR 仅在手动触发工作流且选择 publish 时发布。
+
+## 迁移
+
+- 在旧版相同浏览器、相同协议、主机和端口打开 Projects，使用“迁移本机旧工程”读取 engineering 键。localhost 与 127.0.0.1 存储隔离。也可先在旧版导出工程 JSON 后导入。迁移保留旧键。
+- 在已关闭的旧库副本上运行 `node migrate.js old.db project.json`，输出文件须不存在。在 Projects 导入，另行导入原生设备数组。缺失的模型需先导入模型库。同键不同内容会被拒绝，核对来源并显式改版本和引用。
+- CSV 与 Excel 首张工作表使用 valves.csv 的六列和顺序。二维 Array Indices 在 Excel 填写为文本 1,1，在 CSV 需要双引号。旧配置存在重复目标时先在副本中核对。
+
+## 人工验收
+
+1. 启动 Docker，打开 Projects，创建工程 A。Device Manager 导入 devices.sanitized.json，查看 TC-VM 的 8 个 Tag 和启用状态。
+2. 在 Instance Manager 追加 valves.csv。或手工选 TC-VM 对应 ID、Valve@1.0.0、Full、GVL.g_aValve_HMI、element 和二维，分别输入 V101 对应 1,1 与 V102 对应 1,2。命名模板填写 `{prefix}_{member}`。
+3. Tag Generator 导入相邻 FUXA 的 custom/widgets/valves/NexPlc_Valve.svg 并预览。检查 40 条、保留 8、V101 为 2/6、V102 为 6/6。展开 V101 检查四个旧名和专用映射。再用 NexFuxa_ValveSymbol.svg 重复。核对设备及差异，确认导出，在 Export History 下载 devices.json 和 tags.csv。
+4. 将下载的 JSON 路径通过环境变量 DEVICE_EXPORT 传给 npm run runtime。测试在内存隔离环境执行真实导入与绑定逻辑，验证两个 SVG 的旧名、专用 Profile 和全新生成。不要将样例导入生产系统。
+5. 把下载文件重新导入工程副本，预览应全部保留。对比设备快照。复制 A 为 B，在模型库创建新版本，仅升级 B 的实例，确认 A 的引用未变。尝试删除被引用版本应失败。
+6. 备份并恢复 A，检查恢复后的历史下载内容。执行 docker compose restart，等待 healthy 后刷新。核对工程、模型版本、设备、实例和导出历史。

@@ -1,12 +1,17 @@
 name: Engineering CI
-
-on: [push, pull_request, workflow_dispatch]
-
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish tested image to GHCR
+        type: boolean
+        default: false
 permissions:
   contents: read
-
 jobs:
-  engineering-tests:
+  verify:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
@@ -15,5 +20,36 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - run: node --check server.js && node --check app.js
-      - run: npm test
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck && npm run lint && npm test && npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: docker compose build && docker compose up -d --wait
+      - run: npm run e2e
+      - run: docker compose restart && docker compose up -d --wait && curl -fsS http://127.0.0.1:4190/health
+      - if: github.event_name == 'workflow_dispatch' && inputs.publish
+        run: docker save nexfuxa-engineering-engineering:latest -o /tmp/image.tar
+      - if: github.event_name == 'workflow_dispatch' && inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: /tmp/image.tar
+          retention-days: 1
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    runs-on: ubuntu-24.04
+    permissions:
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: image
+      - env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i image.tar
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
+          docker tag nexfuxa-engineering-engineering:latest "$image"
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$image"

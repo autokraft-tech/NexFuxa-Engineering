@@ -1,1 +1,5 @@
-{"name":"@engineering/contracts","private":true,"type":"module"}
+{
+  "name": "@engineering/contracts",
+  "private": true,
+  "type": "module"
+}

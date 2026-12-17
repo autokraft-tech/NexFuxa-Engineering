@@ -1,1 +1,5 @@
-{"name":"@engineering/fuxa-adapter","private":true,"type":"module"}
+{
+  "name": "@engineering/fuxa-adapter",
+  "private": true,
+  "type": "module"
+}
