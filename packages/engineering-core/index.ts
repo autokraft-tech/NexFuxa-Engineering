@@ -107,7 +107,7 @@ function points(a: Instance["array"]) {
 export function preview(
   { models, instances }: { models: Model[]; instances: Instance[] },
   source: Device[],
-  nextId: () => string = () => `t_${crypto.randomUUID()}`,
+  nextId: (deviceId:string,address:string,type:string) => string = () => `t_${crypto.randomUUID()}`,
 ) {
   const devices = structuredClone(source),
     rows = [],
@@ -176,7 +176,7 @@ export function preview(
         const template = c.namingTemplate ?? model?.namingTemplate;
         const name = template
           ? template.replace(/\{(prefix|index|member)\}/g, (_, k) => fields[k as keyof typeof fields])
-          : Object.values(fields).filter(Boolean).join("_");
+          : [fields.prefix, c.array.mode === "range" ? fields.index : "", member].filter(Boolean).join("_");
         check(rows.length < 20000, "单次上限 20,000 Tags");
         check(ident.test(name) && name.length <= 128, name);
         const type = paths.get(p),
@@ -214,7 +214,7 @@ export function preview(
           );
         const base = model?.memberDefaults?.[p],
           override = c.memberOverrides?.[p];
-        const id = old?.id ?? nextId();
+        const id = old?.id ?? nextId(device.id,address,type);
         if (!old) {
           check(/^t_[\w-]+$/.test(id) && !ids.has(id), "生成 ID 冲突");
           ids.add(id);
@@ -250,6 +250,7 @@ export function preview(
           expected: name,
           instanceIndex,
           instancePrefix: c.array.mode === "range" ? [c.tagPrefix, ...point].join("_") : c.tagPrefix,
+          memberPath: p,
           member,
           existing: old,
           proposed: tag,

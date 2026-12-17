@@ -8,6 +8,7 @@ import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 import { model, project, type Project } from "../packages/contracts/index.ts";
 import { members, preview, key } from "../packages/engineering-core/index.ts";
+import { assemble } from "../packages/fuxa-adapter/objects.ts";
 import { connections, bindingCheck, tagCSV } from "../packages/fuxa-adapter/index.ts";
 import valve from "../valve.v1.json" with { type: "json" };
 
@@ -94,6 +95,14 @@ export async function build(file = ":memory:", logger = false) {
     return models;
   }
   function save(id: string, rev: number, p: Project, snapshots: Project[] = []) {
+    const prior = new Map(
+      (rev ? current(id, rev).instances : []).map((i) => [
+        JSON.stringify([i.deviceId, i.adsSymbol, i.array]),
+        i.instanceId,
+      ]),
+    );
+    for (const i of p.instances)
+      i.instanceId ??= prior.get(JSON.stringify([i.deviceId, i.adsSymbol, i.array])) ?? crypto.randomUUID();
     connections(p.devices);
     const models = used(p);
     if (p.devices.length || !p.instances.length) preview({ models, instances: p.instances }, p.devices);
@@ -180,6 +189,7 @@ export async function build(file = ":memory:", logger = false) {
     requireValue(p, "快照不存在");
     let index = 0;
     const result = preview({ models: r.models, instances: p.instances }, p.devices, () => r.ids[index++]);
+    const objects = assemble(p, r.models, result);
     requireValue(index === r.ids.length, "历史 Tag ID 数量错误");
     run(
       "INSERT INTO runs(id,project,rev,created,models,result,confirmed) VALUES(?,?,?,?,?,?,?)",
@@ -188,7 +198,7 @@ export async function build(file = ":memory:", logger = false) {
       r.rev,
       r.created,
       encode(r.models),
-      encode({ ...result, checks: bindingCheck(p, result) }),
+      encode({ ...result, objects, checks: bindingCheck(p, result) }),
       r.confirmed,
     );
   }
@@ -248,16 +258,21 @@ export async function build(file = ":memory:", logger = false) {
     transaction(() => {
       const p = current(req.params.id, Number(req.params.rev)),
         models = used(p);
-      const previous = all(
-        "SELECT result FROM runs WHERE project=? AND rev=? ORDER BY rowid DESC LIMIT 1",
-        p.id,
-        p.rev,
-      )[0];
-      const ids = previous ? generatedIds(previous.result) : [];
-      let next = 0;
-      const result = preview({ ...p, models }, p.devices, previous ? () => ids[next++] : undefined);
+      const previous = all("SELECT result FROM runs WHERE project=? ORDER BY rowid DESC LIMIT 1", p.id)[0];
+      const reuse = new Map<string, string>();
+      if (previous)
+        for (const row of JSON.parse(previous.result).rows) {
+          reuse.set(JSON.stringify([row.deviceId, row.address, row.type.toLowerCase()]), row.id);
+        }
+      const result = preview(
+        { ...p, models },
+        p.devices,
+        (deviceId, address, type) =>
+          reuse.get(JSON.stringify([deviceId, address, type])) ?? `t_${crypto.randomUUID()}`,
+      );
       requireValue(result.rows.length, "没有可生成的实例");
       const id = crypto.randomUUID(),
+        objects = assemble(p, models, result),
         checks = bindingCheck(p, result);
       run(
         "INSERT INTO runs(id,project,rev,models,result) VALUES(?,?,?,?,?)",
@@ -265,9 +280,9 @@ export async function build(file = ":memory:", logger = false) {
         p.id,
         p.rev,
         encode(models),
-        encode({ ...result, checks }),
+        encode({ ...result, objects, checks }),
       );
-      return { id, rows: result.rows, checks };
+      return { id, rows: result.rows, objects, checks };
     }),
   );
   app.get<Route>(`${base}/runs`, async (req) =>
@@ -277,6 +292,11 @@ export async function build(file = ":memory:", logger = false) {
     transaction(() => {
       const { id, run: r } = req.params;
       const p = current(id);
+      const stored = all("SELECT result FROM runs WHERE id=? AND project=? AND rev=?", r, id, p.rev)[0];
+      requireValue(
+        stored && !JSON.parse(stored.result).objects?.some((s: { errors: string[] }) => s.errors.length),
+        "预览已过期或对象绑定失败，请重新预览并修复",
+      );
       requireValue(
         run(
           "UPDATE runs SET confirmed=CURRENT_TIMESTAMP WHERE id=? AND project=? AND rev=? AND confirmed IS NULL",

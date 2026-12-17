@@ -56,7 +56,7 @@ E2E 使用已经启动的 Docker 服务，可用 BASE_URL 指定独立测试工�
 
 1. 启动 Docker，打开 Projects，创建工程 A。Device Manager 导入 devices.sanitized.json，查看 TC-VM 的 8 个 Tag 和启用状态。
 2. 在 Instance Manager 追加 valves.csv。或手工选 TC-VM 对应 ID、Valve@1.0.0、Full、GVL.g_aValve_HMI、element 和二维，分别输入 V101 对应 1,1 与 V102 对应 1,2。命名模板填写 `{prefix}_{member}`。
-3. Tag Generator 导入相邻 FUXA 的 custom/widgets/valves/NexPlc_Valve.svg 并预览。检查 40 条、保留 8、V101 为 2/6、V102 为 6/6。展开 V101 检查四个旧名和专用映射。再用 NexFuxa_ValveSymbol.svg 重复。核对设备及差异，确认导出，在 Export History 下载 devices.json 和 tags.csv。
-4. 将下载的 JSON 路径通过环境变量 DEVICE_EXPORT 传给 npm run runtime。测试在内存隔离环境执行真实导入与绑定逻辑，验证两个 SVG 的旧名、专用 Profile 和全新生成。不要将样例导入生产系统。
+3. 在 Tag Generator 生成预览。内置 Valve 无需上传 SVG。核对 40 条、保留 8，Object Binding v2 应显示两个实例、一个有效和一个警告，错误为零。V101 沿用四个旧名，新版直接按 ID 定位。旧版名称检查仍显示 2/6 与 6/6。核对连接与差异，确认导出，在 Export History 下载 devices.json。tags.csv 仅供审查。
+4. 验收只用隔离环境。V2 导出副本自动禁用外部设备，导入前也要禁用目标工程中已有的 TC-VM。将下载路径通过环境变量 DEVICE_EXPORT 传给 npm run runtime，运行两个旧版 SVG 和新版对象解析测试。在支持 V2 的 NexFuxa 中导入 devices.json，核对预览后应用。拖入 Valve Symbol，选 V101，复制并改选 V102，保存运行，点击两者，检查独立窗口、关闭与重开。禁用设备时应显示离线或无数据，禁止写入。
 5. 把下载文件重新导入工程副本，预览应全部保留。对比设备快照。复制 A 为 B，在模型库创建新版本，仅升级 B 的实例，确认 A 的引用未变。尝试删除被引用版本应失败。
 6. 备份并恢复 A，检查恢复后的历史下载内容。执行 docker compose restart，等待 healthy 后刷新。核对工程、模型版本、设备、实例和导出历史。

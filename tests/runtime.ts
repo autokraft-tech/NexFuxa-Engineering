@@ -89,3 +89,41 @@ for (const svg of ["NexPlc_Valve", "NexFuxa_ValveSymbol"])
       }
     });
   }
+
+import { assemble } from "../packages/fuxa-adapter/objects.ts";
+import { objectManifest } from "../packages/contracts/index.ts";
+test("V2 generated objects resolve offline through the actual Runtime index", async () => {
+  const { resolveObject, previewImport } = await import(
+    pathToFileURL(resolve(root, "client/src/app/nexfuxa/object-binding.ts")).href
+  );
+  const project = {
+    name: "UI",
+    devices: source,
+    instances: instances.map((i) => ({
+      ...i,
+      instanceId: crypto.randomUUID(),
+      namingTemplate: "custom_{prefix}_{member}",
+    })),
+  };
+  const result = preview({ ...project, models: [valve] }, source);
+  assert.ok(assemble(project, [valve], result).every((status) => !status.errors.length));
+  const devices = process.env.DEVICE_EXPORT
+    ? device.array().parse(JSON.parse(readFileSync(process.env.DEVICE_EXPORT, "utf8")))
+    : result.devices;
+  const incoming = devices.filter((d) => d.type !== "FuxaServer");
+  const first = previewImport([], incoming).changed;
+  assert.deepEqual(previewImport(first, incoming).changed, first);
+  const manifest = objectManifest.parse(devices[1].nexfuxa);
+  assert.deepEqual(
+    manifest.instances.map((i) => i.prefix),
+    ["V101", "V102"],
+  );
+  for (const instance of manifest.instances) {
+    const resolved = resolveObject(devices, { prefix: instance.prefix });
+    assert.equal(resolved.error, undefined);
+    assert.equal(resolved.instance.instanceId, instance.instanceId);
+    assert.equal(Object.keys(resolved.tags).length, 6);
+    assert.equal(resolved.tags._pb_extended, instance.members["Sts.Extended"].tagId);
+    assert.deepEqual(resolveObject(devices, { instanceId: instance.instanceId }), resolved);
+  }
+});

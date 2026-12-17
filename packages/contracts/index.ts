@@ -19,10 +19,38 @@ const props = z
       .partial(),
   })
   .partial();
+export const association = z.strictObject({
+  schemaVersion: z.literal(2),
+  symbols: z.array(str).min(1),
+  defaultSymbol: str,
+  defaultFaceplate: str,
+  symbolMembers: z.array(str),
+  faceplateMembers: z.array(str),
+  access: dict(z.enum(["read", "write"])),
+});
+export const objectManifest = z.strictObject({
+  schemaVersion: z.literal(2),
+  instances: z.array(
+    z.strictObject({
+      instanceId: str,
+      prefix: str,
+      modelId: str,
+      modelVersion: str,
+      deviceId: str,
+      label: str,
+      description: z.string().max(256),
+      symbolType: str,
+      faceplateType: str,
+      members: dict(z.strictObject({ tagId: str, dataType: str, access: z.enum(["read", "write"]) })),
+    }),
+  ),
+});
+export type ObjectManifest = z.infer<typeof objectManifest>;
 export const model = z.looseObject({
   name: str,
   version: str,
   rootType: str,
+  components: association.optional(),
   types: dict(dict(str)),
   profiles: dict(z.array(str)).optional(),
   memberDefaults: dict(props).optional(),
@@ -30,6 +58,9 @@ export const model = z.looseObject({
   namingTemplate: z.string().optional(),
 });
 export const instance = z.looseObject({
+  instanceId: z.uuid().optional(),
+  label: str.optional(),
+  description: str.optional(),
   deviceId: str,
   tagPrefix: str,
   adsSymbol: str,

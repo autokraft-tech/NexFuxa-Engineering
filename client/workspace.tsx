@@ -6,7 +6,13 @@ import { readProfile, type bindingCheck } from "../packages/fuxa-adapter/index.t
 import { instance, type Device, type Instance, type Project } from "../packages/contracts/index.ts";
 import { api, download, Grid, Load, Choice, type Saved, type Library, type Execute } from "./shared.tsx";
 import { InstanceEditor } from "./editors.tsx";
-type Run = { id: string; rows: ReturnType<typeof preview>["rows"]; checks: ReturnType<typeof bindingCheck> };
+import type { assemble } from "../packages/fuxa-adapter/objects.ts";
+type Run = {
+  objects: ReturnType<typeof assemble>;
+  id: string;
+  rows: ReturnType<typeof preview>["rows"];
+  checks: ReturnType<typeof bindingCheck>;
+};
 type History = { id: string; rev: number; created: string; confirmed?: string };
 export function Workspace({
   activeDevice,
@@ -253,7 +259,11 @@ export function Workspace({
           actions={({ index, ...i }) => (
             <>
               <Button onClick={() => edit({ i, index })}>编辑</Button>
-              <Button onClick={() => edit({ i: { ...i, tagPrefix: `${i.tagPrefix}Copy` }, index: -1 })}>
+              <Button
+                onClick={() =>
+                  edit({ i: { ...i, instanceId: undefined, tagPrefix: `${i.tagPrefix}Copy` }, index: -1 })
+                }
+              >
                 复制
               </Button>
             </>
@@ -315,6 +325,7 @@ export function Workspace({
           )}
           {run && (
             <Button
+              disabled={run.objects.some((s) => s.errors.length)}
               onClick={() => {
                 if (
                   confirm(
@@ -333,8 +344,29 @@ export function Workspace({
         </Space>
         {run && (
           <>
-            <h3>Prefix Binding</h3>
-            <p>按 Valve 布尔参数检查。名称不兼容时请为该实例单独应用映射，保留设备原名。</p>
+            <h3>Object Binding v2</h3>
+            <p>含对象的交付副本会禁用全部外部设备。工程内启用状态保持不变。已有 Tag 更新 0 · 删除 0。</p>
+            <p>
+              实例 {run.objects.length} · Valid{" "}
+              {run.objects.filter((s) => !s.errors.length && !s.warning).length} · Warning{" "}
+              {run.objects.filter((s) => !s.errors.length && s.warning).length} · Error{" "}
+              {run.objects.filter((s) => s.errors.length).length}
+            </p>
+            <Grid
+              rows={run.objects.map((s) => ({
+                prefix: s.prefix,
+                device: s.device,
+                status: s.errors.length ? "Error" : s.warning ? "Warning" : "Valid",
+                details: s.errors.length
+                  ? `${s.errors.join(" · ")}。请核对版本、唯一前缀和 Status 成员`
+                  : s.warning
+                    ? "保留设备名称与属性，按 ID 绑定"
+                    : "已匹配",
+              }))}
+              fields={{ prefix: "Prefix", device: "设备", status: "Symbol / Faceplate", details: "检查结果" }}
+            />
+            <h3>旧版 Prefix Binding</h3>
+            <p>旧版按名称检查。新版使用 Tag ID，无需单独应用映射。</p>
             {!run.checks.length && "无适用 Profile"}
             {run.checks.length > 20 && (
               <Pagination

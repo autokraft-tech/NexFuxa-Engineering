@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 2,
+  "symbols": [
+    "ValveSymbol"
+  ],
+  "defaultSymbol": "ValveSymbol",
+  "defaultFaceplate": "ValveFaceplate",
+  "symbolMembers": [
+    "Sts.Extended",
+    "Sts.Retracted",
+    "Sts.Extending",
+    "Sts.Retracting",
+    "Sts.Error",
+    "Sts.IsManualMode"
+  ],
+  "faceplateMembers": [
+    "Sts.Extended",
+    "Sts.Retracted",
+    "Sts.Extending",
+    "Sts.Retracting",
+    "Sts.Error",
+    "Sts.IsManualMode"
+  ],
+  "access": {
+    "Cmd.Extend": "write",
+    "Cmd.Retract": "write",
+    "Cmd.Reset": "write",
+    "Cmd.LifetimeReset": "write",
+    "Sts.Extended": "read",
+    "Sts.Retracted": "read",
+    "Sts.Extending": "read",
+    "Sts.Retracting": "read",
+    "Sts.Error": "read",
+    "Sts.IsManualMode": "read",
+    "Sts.ExtendTime": "read",
+    "Sts.RetractTime": "read",
+    "Sts.CurrentLifetimeCount": "read",
+    "Cfg.HaveExtendedSensor": "read",
+    "Cfg.HaveRetractedSensor": "read",
+    "Cfg.ExtendTimeOut": "read",
+    "Cfg.RetractTimeOut": "read",
+    "Cfg.SimExtendTime": "read",
+    "Cfg.SimRetractTime": "read",
+    "Cfg.MaxLifeTimeCount": "read"
+  }
+}

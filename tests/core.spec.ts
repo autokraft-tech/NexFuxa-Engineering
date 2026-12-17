@@ -93,3 +93,35 @@ it("check each Valve range element independently", () => {
   );
   expect(clean.every((c) => c.rows.every((r) => !r.error))).toBe(true);
 });
+
+import { assemble } from "../packages/fuxa-adapter/objects.ts";
+import { objectManifest } from "../packages/contracts/index.ts";
+import { z } from "zod";
+import schema from "../packages/contracts/object-binding.schema.json" with { type: "json" };
+it("versioned object schema, element naming, stable IDs and required Valve members", () => {
+  expect(z.toJSONSchema(objectManifest)).toEqual(schema);
+  const instances = csv(readFileSync("valves.csv", "utf8")).map((i) => ({
+    ...i,
+    instanceId: crypto.randomUUID(),
+    namingTemplate: undefined as string | undefined,
+  }));
+  const p = { name: "A", devices: source, instances, models: [valve] };
+  const result = preview(p, source);
+  expect(assemble(p, [valve], result).map((s) => s.errors)).toEqual([[], []]);
+  const manifest = objectManifest.parse(result.devices[1].nexfuxa);
+  expect(objectManifest.safeParse({ ...manifest, schemaVersion: 3 }).success).toBe(false);
+  const id = manifest.instances[1].members["Sts.Extended"].tagId;
+  expect(result.devices[1].tags[id]).toMatchObject({
+    address: "GVL.g_aValve_HMI[1,2].Sts.Extended",
+    name: "V102_sts_extended",
+  });
+  const next = preview(p, result.devices);
+  assemble(p, [valve], next);
+  expect(next.devices).toEqual(result.devices);
+  instances[0].profile = "Control";
+  expect(assemble(p, [valve], preview(p, source))[0].errors).toContain("缺失 Sts.Extended");
+  instances[0].profile = "Full";
+  instances[1].tagPrefix = "v101";
+  instances[1].namingTemplate = "other_{member}";
+  expect(assemble(p, [valve], preview(p, source))[1].errors).toContain("Prefix 重复");
+});

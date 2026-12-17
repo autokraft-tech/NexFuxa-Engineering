@@ -273,6 +273,21 @@ export function InstanceEditor({
           <Input value={i.tagPrefix} onChange={(e) => patch({ tagPrefix: e.target.value })} />
         </label>
         <label>
+          Label
+          <Input
+            value={i.label}
+            placeholder={i.tagPrefix}
+            onChange={(e) => patch({ label: e.target.value || undefined })}
+          />
+        </label>
+        <label>
+          Description
+          <Input
+            value={i.description}
+            onChange={(e) => patch({ description: e.target.value || undefined })}
+          />
+        </label>
+        <label>
           PLC Symbol
           <Input value={i.adsSymbol} onChange={(e) => patch({ adsSymbol: e.target.value })} />
         </label>

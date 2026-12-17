@@ -27,6 +27,7 @@ test("migration, revision, immutable models, isolated exports and restart", asyn
   assert.equal((await app.inject({ method: "PUT", url: `${a}/1`, payload: p })).statusCode, 409);
   await post(`${a}/runs/${first.id}/confirm`, undefined, 409);
   const second = await post(`${a}/2/preview`);
+  assert.deepEqual(second.rows, first.rows);
   const path = `/runs/${second.id}`;
   await post(`${b + path}/confirm`, undefined, 409);
   await post(`${a + path}/confirm`);
@@ -43,6 +44,11 @@ test("migration, revision, immutable models, isolated exports and restart", asyn
   assert.deepEqual((await post(`${a}/2/preview`)).rows, second.rows);
   backup.history.runs[0].ids = [];
   await post(base, backup, 400);
+  const broken = await post(base, { ...p, instances: instances.map((i) => ({ ...i, profile: "Control" })) });
+  const invalid = await post(`${base}/${broken.id}/1/preview`);
+  assert.ok(invalid.objects[0].errors.includes("缺失 Sts.Extended"));
+  await post(`${base}/${broken.id}/runs/${invalid.id}/confirm`, undefined, 409);
+  assert.equal((await app.inject({ method: "DELETE", url: `${base}/${broken.id}/1` })).statusCode, 200);
   await app.close();
   app = await build(file);
   assert.equal((await app.inject("/api/state")).json().projects.length, 3);

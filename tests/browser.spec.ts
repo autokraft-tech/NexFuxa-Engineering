@@ -20,6 +20,7 @@ test("Valve project, import, preview, confirm, download and restore", async ({ p
   await expect(page.getByText("40 Tags · 保留 8")).toBeVisible();
   await expect(page.getByText("2/6")).toBeVisible();
   await expect(page.getByText("6/6")).toBeVisible();
+  await expect(page.getByText("实例 2 · Valid 1 · Warning 1 · Error 0")).toBeVisible();
   await click("确认导出");
   await expect(page.getByText("确认导出")).toHaveCount(0);
   await go("Export History");
@@ -27,7 +28,9 @@ test("Valve project, import, preview, confirm, download and restore", async ({ p
   await click("devices.json");
   const path = info.outputPath("devices.json");
   await (await download).saveAs(path);
+  if (process.env.DEVICE_EXPORT) await (await download).saveAs(process.env.DEVICE_EXPORT);
   const output = JSON.parse(readFileSync(path, "utf8"));
+  expect(output[1].enabled).toBe(false);
   expect(Object.keys(output[1].tags)).toHaveLength(40);
   const csvDownload = page.waitForEvent("download");
   await click("tags.csv");
