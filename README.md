@@ -2,6 +2,15 @@
 
 独立离线工程工作站。使用本地 SQLite 管理工程、共享 PLC 模型、设备快照和实例，预览并导出 FUXA Device JSON。工具不连接 PLC，不修改运行中的 FUXA。
 
+## 首次使用
+
+```sh
+git clone https://github.com/autokraft-tech/NexFuxa-Engineering.git
+cd NexFuxa-Engineering
+```
+
+默认开发分支是 `main`。Engineering 可独立运行。需要对象级绑定时，使用 [NexFuxa 的 nexfuxa 分支](https://github.com/autokraft-tech/NexFuxa/tree/nexfuxa) 中支持 Object Binding v2 的版本。两个应用通过下载和导入 `devices.json` 交换设备数据，完整 Engineering 工程备份仅用于工作站恢复。
+
 ## Docker 工作站
 
 在仓库根目录运行以下命令。
@@ -39,12 +48,14 @@ npm run typecheck
 npm run lint
 npm test
 npm run build
+docker compose build
+docker compose up -d --wait
 npx playwright install chromium
 npm run e2e
 npm run runtime
 ```
 
-E2E 使用已经启动的 Docker 服务，可用 BASE_URL 指定独立测试工作站，会创建带时间戳的工程与模型。Runtime 测试默认读取相邻 ../FUXA，可用 FUXA_ROOT 指定只读检出。GitHub Actions 在独立仓库执行本仓测试，跨仓库回归需在有该检出的机器上单独运行。GHCR 仅在手动触发工作流且选择 publish 时发布。
+上述 Docker 和 E2E 步骤仅在独立测试环境执行。请勿指向现有工程数据卷。E2E 使用已经启动的 Docker 服务，可用 BASE_URL 指定独立测试工作站，会创建带时间戳的工程与模型。Runtime 测试默认读取相邻 ../FUXA，可用 FUXA_ROOT 指定只读检出。GitHub Actions 在独立仓库执行本仓测试，跨仓库回归需在有该检出的机器上单独运行。GHCR 仅在手动触发工作流且选择 publish 时发布。
 
 ## 迁移
 

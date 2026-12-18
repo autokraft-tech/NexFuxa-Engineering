@@ -32,3 +32,9 @@ GET /api/projects/{id}/backup 返回当前工程、引用模型、历史快照�
 - [Valve 组件定义](../packages/fuxa-adapter/valve-components.json) 独立关联不可变 Valve@1.0.0，避免改写已发布模型。ValveSymbol 和 ValveFaceplate 共用六个必需的 Status BOOL，其余 14 个成员可选。Status、Engineering、Full 均可交付，只有 Control 时阻止确认。错误必须修复，名称差异警告保留原名。导入的范围外对象保留并重新校验。同前缀不同 ID 必须先核实原工程身份。
 - 新模型可以在发布 JSON 中声明 components，使用上述结构指定支持列表、默认组件、必需成员和访问模式。先在 Runtime 注册对应组件与读写限制，再在 fuxa-adapter/objects.ts 按具体版本登记核准契约并加入 tests/runtime.ts。未登记的 Valve 版本或声明了未知组件的模型无法确认。普通模型无组件声明时仍只生成原生 Tags。
 - V2 Symbol 只需存实例引用。Faceplate 按窗口解析上下文，禁止将具体设备的 Tag ID 写入共享模板。旧 Widget 仍可单独上传 Profile 检查名称。纯旧版 Runtime 不提供 V2 自动绑定。升级后请在隔离副本重新预览并导出，保留原工程备份。
+
+### Valve 交付与操作边界
+
+[Runtime 的两种阀门控件](https://github.com/autokraft-tech/NexFuxa/blob/nexfuxa/custom/widgets/valves/README.md) 共用 Valve@1.0.0 的对象清单。只需监视时选 Valve Symbol。需要开关操作时选 Full，确认 Extend 对应开、Retract 对应关，在 Runtime 顶层画面添加 Gate Valve、选择 Prefix 并保存。Status 缺少命令成员，不能提供完整操作。
+
+Engineering 不发出 PLC 命令。Gate Valve 在 Runtime 由服务端核对已保存控件、设备、权限与在线反馈。开关要求 Sts.IsManualMode，复位独立判断，配置保持只读。写入回执不代表阀门到位。现场联锁和命令清零由 PLC 负责。
