@@ -1,0 +1,10 @@
+services:
+  engineering:
+    build: .
+    ports:
+      - "127.0.0.1:${PORT:-4190}:4190"
+    volumes:
+      - engineering-data:/app/data
+    restart: unless-stopped
+volumes:
+  engineering-data:

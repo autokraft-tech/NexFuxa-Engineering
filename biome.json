@@ -1,0 +1,14 @@
+{
+  "linter": {
+    "rules": {
+      "a11y": {
+        "noLabelWithoutControl": {
+          "level": "error",
+          "options": { "inputComponents": ["Input", "InputNumber", "Select", "Switch"] }
+        }
+      }
+    }
+  },
+  "formatter": { "indentStyle": "space", "lineWidth": 110 },
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true }
+}

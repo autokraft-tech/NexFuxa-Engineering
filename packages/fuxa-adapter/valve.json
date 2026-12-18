@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "bindings": {
+    "_pb_extended": "{#1}_sts_extended",
+    "_pb_retracted": "{#1}_sts_retracted",
+    "_pb_extending": "{#1}_sts_extending",
+    "_pb_retracting": "{#1}_sts_retracting",
+    "_pb_error": "{#1}_sts_error",
+    "_pb_isManualMode": "{#1}_sts_is_manual_mode"
+  }
+}
